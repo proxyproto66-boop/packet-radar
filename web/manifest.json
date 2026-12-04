@@ -1,0 +1,11 @@
+{
+  "name": "Packet Radar (ESP32)",
+  "version": "__VERSION__",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [{ "path": "PacketRadar.bin", "offset": 0 }]
+    }
+  ]
+}
