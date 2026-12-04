@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Packet Radar - install</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+body{margin:0;background:#000;color:#fff;font:16px -apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 20px}
+h1{margin:0 0 6px}.grey{color:#8e8e93}
+.card{background:#1c1c1e;border-radius:16px;padding:20px;margin:18px 0}
+code{background:#2c2c2e;padding:1px 6px;border-radius:6px}
+</style></head><body><main>
+<h1>Packet Radar</h1>
+<p class="grey">Listens to your own Wi-Fi and shows who's talking, for DeskCYD's network radar. Version __VERSION__.</p>
+
+<div class="card">
+<h2>Install on an ESP32</h2>
+<p>Plug a spare ESP32 in with USB, then click Install (Chrome or Edge on a computer).
+If it doesn't connect, hold the board's BOOT button while it starts. Nothing to wire.</p>
+<esp-web-install-button manifest="manifest.json"></esp-web-install-button>
+</div>
+
+<div class="card">
+<h2>First start</h2>
+<ol>
+<li>The blue LED stays on: join the <b>Packet-Radar-Setup</b> Wi-Fi on your phone and pick your network
+(the 2.4 GHz one, if your router shows them separately).</li>
+<li>Open <code>http://packet-radar.local</code> to see the list.</li>
+<li>On your PC: DeskCYD tray icon &gt; Control center... &gt; Add &gt; <b>Network radar</b>.</li>
+</ol>
+<p class="grey">It only counts frames on your network and can't read them (they're encrypted).
+An ESP32 hears 2.4 GHz only: devices on 5 GHz or wired won't show up.
+The LED flickers with the traffic. Hold BOOT for 10 seconds to forget the Wi-Fi.</p>
+</div>
+</main></body></html>
