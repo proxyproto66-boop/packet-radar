@@ -1,0 +1,75 @@
+name: Build and publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  ESP32_URL: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install ESP32 core and libraries
+        run: |
+          arduino-cli core update-index --additional-urls "$ESP32_URL"
+          arduino-cli core install esp32:esp32@3.3.12 --additional-urls "$ESP32_URL"
+          arduino-cli lib install ArduinoJson WiFiManager
+      - name: Version
+        run: |
+          sed -i "s/^#define FW_VERSION 0$/#define FW_VERSION ${GITHUB_RUN_NUMBER}/" firmware/PacketRadar/PacketRadar.ino
+          grep -n "define FW_VERSION" firmware/PacketRadar/PacketRadar.ino
+      - name: Compile (ESP32)
+        run: |
+          arduino-cli compile --fqbn "esp32:esp32:esp32:PartitionScheme=huge_app" \
+            --additional-urls "$ESP32_URL" --output-dir build firmware/PacketRadar
+          ls -la build
+      - name: Make single flashable image
+        run: |
+          if [ -f build/PacketRadar.ino.merged.bin ]; then
+            cp build/PacketRadar.ino.merged.bin PacketRadar.bin
+          else
+            pip install esptool
+            BOOT_APP0=$(find ~/.arduino15 -name boot_app0.bin | head -1)
+            python -m esptool --chip esp32 merge_bin -o PacketRadar.bin \
+              --flash_mode dio --flash_freq 40m --flash_size 4MB \
+              0x1000 build/PacketRadar.ino.bootloader.bin \
+              0x8000 build/PacketRadar.ino.partitions.bin \
+              0xe000 "$BOOT_APP0" \
+              0x10000 build/PacketRadar.ino.bin
+          fi
+          ls -la PacketRadar.bin
+      - name: Assemble site
+        run: |
+          mkdir site
+          cp web/* site/
+          cp PacketRadar.bin site/
+          sed -i "s/__VERSION__/${GITHUB_RUN_NUMBER}/g" site/index.html site/manifest.json
+          echo "{\"version\": ${GITHUB_RUN_NUMBER}}" > site/version.json
+          ls -la site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: firmware
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
